@@ -11,7 +11,9 @@
     --primary-hover: #4338ca; /* Indigo 700 */
     --primary-light: rgba(79, 70, 229, 0.08);
     
-
+    --work-color: #2563eb; /* Blue 600 */
+    --work-bg: rgba(37, 99, 235, 0.08);
+    --work-border: rgba(37, 99, 235, 0.25);
 
     --study-color: #059669; /* Emerald 600 */
     --study-bg: rgba(16, 185, 129, 0.08);
@@ -248,6 +250,7 @@ body {
     height: 100%;
 }
 
+.card-work::before { background-color: var(--work-color); }
 .card-school::before { background-color: var(--study-color); }
 .card-holiday::before { background-color: var(--holiday-color); }
 .card-off::before { background-color: var(--off-color); }
@@ -262,6 +265,7 @@ body {
     font-size: 18px;
 }
 
+.card-work .stat-icon { background-color: rgba(37, 99, 235, 0.1); color: var(--work-color); }
 .card-school .stat-icon { background-color: rgba(16, 185, 129, 0.1); color: var(--study-color); }
 .card-holiday .stat-icon { background-color: rgba(168, 85, 247, 0.1); color: var(--holiday-color); }
 .card-off .stat-icon { background-color: rgba(239, 68, 68, 0.1); color: var(--off-color); }
@@ -337,6 +341,7 @@ body {
 }
 
 
+.badge-work { background-color: rgba(37, 99, 235, 0.15); color: var(--work-color); border: 1px solid var(--work-border); }
 .badge-study { background-color: rgba(16, 185, 129, 0.15); color: var(--study-color); border: 1px solid var(--study-border); }
 .badge-holiday { background-color: rgba(168, 85, 247, 0.15); color: var(--holiday-color); border: 1px solid var(--holiday-border); }
 .badge-off { background-color: rgba(239, 68, 68, 0.15); color: var(--off-color); border: 1px solid var(--off-border); }
@@ -467,6 +472,12 @@ body {
 }
 
 
+
+.cell-work {
+    background-color: var(--work-bg) !important;
+    border-color: var(--work-border) !important;
+}
+.cell-work .cell-status-select { color: var(--work-color); }
 
 .cell-study {
     background-color: var(--study-bg) !important;
@@ -612,6 +623,7 @@ body {
     }
 
 
+    .cell-work::before { content: "ĐI LÀM"; color: #1d4ed8; }
     .cell-study::before { content: "ĐI TRƯỜNG"; color: #047857; }
     .cell-holiday::before { content: "NGHỈ LỄ"; color: #6b21a8; }
     .cell-off::before { content: "NGHỈ LÀM"; color: #b91c1c; }

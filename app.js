@@ -9,6 +9,7 @@ const WEEKDAY_NAMES = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Th
 
 // Status options mapping for labels
 const STATUS_LABELS = {
+    'work': 'Đi làm',
     'study': 'Đi trường',
     'holiday': 'Nghỉ lễ',
     'off': 'Nghỉ làm',
@@ -36,7 +37,7 @@ function seedMockWeeklySchedule(month, year) {
         } else if (dayOfWeek === 6) {
             // Saturday: off work or school session
             if (day === 6 || day === 20) {
-                mockSchedule[keySang] = { status: 'study', notes: 'Đi trường - Sinh hoạt chuyên đề' };
+                mockSchedule[keySang] = { status: 'study', notes: 'Học buổi sáng chuyên đề AI' };
                 mockSchedule[keyChieu] = { status: 'off', notes: 'Nghỉ cuối tuần' };
             } else {
                 mockSchedule[keySang] = { status: 'off', notes: 'Nghỉ cuối tuần' };
@@ -45,17 +46,17 @@ function seedMockWeeklySchedule(month, year) {
         } else {
             // Weekdays (Monday - Friday)
             if (dayOfWeek === 1 || dayOfWeek === 3) {
-                // Mon, Wed: School morning, off afternoon
-                mockSchedule[keySang] = { status: 'study', notes: 'Đi trường - Nghiên cứu thiết kế' };
-                mockSchedule[keyChieu] = { status: '', notes: 'Trống lịch' };
+                // Mon, Wed: Work morning, School afternoon
+                mockSchedule[keySang] = { status: 'work', notes: 'Làm việc tại công ty (Dự án A)' };
+                mockSchedule[keyChieu] = { status: 'study', notes: 'Học Lý thuyết đồ thị (Phòng 301)' };
             } else if (dayOfWeek === 2 || dayOfWeek === 4) {
-                // Tue, Thu: School full day
-                mockSchedule[keySang] = { status: 'study', notes: 'Đi trường - Công tác thực địa' };
-                mockSchedule[keyChieu] = { status: 'study', notes: 'Đi trường - Họp tiến độ dự án' };
+                // Tue, Thu: Work full day
+                mockSchedule[keySang] = { status: 'work', notes: 'Làm việc tại văn phòng' };
+                mockSchedule[keyChieu] = { status: 'work', notes: 'Họp tiến độ dự án' };
             } else if (dayOfWeek === 5) {
-                // Friday: School morning, off afternoon
-                mockSchedule[keySang] = { status: 'study', notes: 'Đi trường - Báo cáo tổng kết tuần' };
-                mockSchedule[keyChieu] = { status: 'off', notes: 'Nghỉ làm ca chiều' };
+                // Friday: School morning, Work afternoon
+                mockSchedule[keySang] = { status: 'study', notes: 'Học Thực hành Cấu trúc dữ liệu' };
+                mockSchedule[keyChieu] = { status: 'work', notes: 'Làm việc tại công ty' };
             }
         }
     }
@@ -152,6 +153,7 @@ function populateFilters() {
 // Calculate and Update Stats
 function updateStats() {
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    let workSessions = 0;
     let schoolSessions = 0;
     let holidaySessions = 0;
     let offSessions = 0;
@@ -165,16 +167,19 @@ function updateStats() {
         const dataChieu = scheduleData[keyChieu] || { status: '', notes: '' };
         
         // Count Sáng
-        if (dataSang.status === 'study') schoolSessions++;
+        if (dataSang.status === 'work') workSessions++;
+        else if (dataSang.status === 'study') schoolSessions++;
         else if (dataSang.status === 'holiday') holidaySessions++;
         else if (dataSang.status === 'off') offSessions++;
 
         // Count Chiều
-        if (dataChieu.status === 'study') schoolSessions++;
+        if (dataChieu.status === 'work') workSessions++;
+        else if (dataChieu.status === 'study') schoolSessions++;
         else if (dataChieu.status === 'holiday') holidaySessions++;
         else if (dataChieu.status === 'off') offSessions++;
     }
 
+    document.getElementById('stat-work-days').textContent = workSessions;
     document.getElementById('stat-school-days').textContent = schoolSessions;
     document.getElementById('stat-holidays').textContent = holidaySessions;
     document.getElementById('stat-off-days').textContent = offSessions;
@@ -182,6 +187,7 @@ function updateStats() {
 
 // Calculate Weeks partition of the month
 // Return array of objects: { start: Date, end: Date, days: [Date, Date...] }
+// Using robust timestamp arithmetic for timezone and boundary safety
 function getWeeksOfMonth() {
     const weeks = [];
     const firstOfMonth = new Date(currentYear, currentMonth, 1);
@@ -190,14 +196,15 @@ function getWeeksOfMonth() {
     const firstDayOfWeek = firstOfMonth.getDay(); // 0 is Sunday, 1 is Monday
     const mondayOffset = firstDayOfWeek === 0 ? -6 : 1 - firstDayOfWeek;
     
-    let currentMonday = new Date(currentYear, currentMonth, 1 + mondayOffset);
+    // Create currentMonday using timestamp arithmetic (1 day = 86400000 ms)
+    let currentMonday = new Date(firstOfMonth.getTime() + mondayOffset * 24 * 60 * 60 * 1000);
     const lastOfMonth = new Date(currentYear, currentMonth + 1, 0);
 
     // Loop through weeks until the Monday is past the last day of the month
     while (currentMonday <= lastOfMonth) {
         const weekDays = [];
         for (let i = 0; i < 7; i++) {
-            const day = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() + i);
+            const day = new Date(currentMonday.getTime() + i * 24 * 60 * 60 * 1000);
             weekDays.push(day);
         }
         
@@ -208,7 +215,7 @@ function getWeeksOfMonth() {
         });
         
         // Advance to next Monday
-        currentMonday = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() + 7);
+        currentMonday = new Date(currentMonday.getTime() + 7 * 24 * 60 * 60 * 1000);
     }
     
     return weeks;
@@ -338,11 +345,12 @@ function renderWeeklyTables() {
 }
 
 // Create an individual schedule cell td element
-// Status list for worker: Trống, Đi làm, Đi trường, Nghỉ lễ, Nghỉ làm
 function createScheduleCell(dateStr, session, dayOfWeek, isOtherMonth, isToday) {
     const td = document.createElement('td');
     const key = `${dateStr}_${session}`;
-    const cellData = scheduleData[key] || { status: '', notes: '' };
+    
+    // Other month cells show as empty/disabled to prevent bleed-over edits
+    const cellData = isOtherMonth ? { status: '', notes: '' } : (scheduleData[key] || { status: '', notes: '' });
 
     // Set classes
     if (dayOfWeek === 6) td.className = 'cell-sat';
@@ -367,6 +375,7 @@ function createScheduleCell(dateStr, session, dayOfWeek, isOtherMonth, isToday) 
         
         const options = [
             { value: '', label: 'Trống' },
+            { value: 'work', label: 'Đi làm' },
             { value: 'study', label: 'Đi trường' },
             { value: 'holiday', label: 'Nghỉ lễ' },
             { value: 'off', label: 'Nghỉ làm' }
@@ -513,7 +522,7 @@ function exportToCSV() {
         const rowSang = ["", userName];
         week.days.forEach(day => {
             const dateStr = formatDateString(day.getFullYear(), day.getMonth(), day.getDate());
-            const val = scheduleData[`${dateStr}_sang`] || { status: '', notes: '' };
+            const val = day.getMonth() === currentMonth ? (scheduleData[`${dateStr}_sang`] || { status: '', notes: '' }) : { status: '', notes: '' };
             const statusLabel = STATUS_LABELS[val.status] || '';
             const cellValue = val.notes ? `${statusLabel ? `${statusLabel}: ` : ''}${val.notes}` : statusLabel;
             rowSang.push(cellValue.replace(/\n/g, ' ').replace(/"/g, '""'));
@@ -525,7 +534,7 @@ function exportToCSV() {
         const rowChieu = ["", ""];
         week.days.forEach(day => {
             const dateStr = formatDateString(day.getFullYear(), day.getMonth(), day.getDate());
-            const val = scheduleData[`${dateStr}_chieu`] || { status: '', notes: '' };
+            const val = day.getMonth() === currentMonth ? (scheduleData[`${dateStr}_chieu`] || { status: '', notes: '' }) : { status: '', notes: '' };
             const statusLabel = STATUS_LABELS[val.status] || '';
             const cellValue = val.notes ? `${statusLabel ? `${statusLabel}: ` : ''}${val.notes}` : statusLabel;
             rowChieu.push(cellValue.replace(/\n/g, ' ').replace(/"/g, '""'));
